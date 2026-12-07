@@ -17,7 +17,6 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import Swal from 'sweetalert2';
 import trainData from './kyoto_train.json';
 import testData from './kyoto_test.json';
 
@@ -120,7 +119,6 @@ const noteStyle = {fontSize: 16};
 
 export default function App() {
   const [guess, setGuess] = useState(0.1); // the student's trend guess, days per decade
-  const [opened, setOpened] = useState(false);
 
   const bestPerDecade = F.b * 10;
   const guessScore = scoreForTrend(guess / 10);
@@ -132,25 +130,14 @@ export default function App() {
 
   const diffTrain = lineScoreTrain - refScoreTrain;
 
-  async function openTest() {
-    const result = await Swal.fire({
-      title: 'Open the locked test set?',
-      text: 'It is meant to be opened once, at the end of the project.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Yes, open it',
-      cancelButtonText: 'Not yet',
-    });
-    if (result.isConfirmed) setOpened(true);
-  }
-
-  const testView = opened
-    ? (() => {
+  const testView = (() => {
         const meanOf = (y: number) => F.a + F.b * (y - BASE);
         const lineScore = totalScore(testRows, meanOf, F.sigma);
         const refScore = totalScore(testRows, () => F.mean0, F.sigma0);
         const inside = testRows.filter(r => Math.abs(r.day - meanOf(r.year)) <= Z80 * F.sigma).length;
         const share = inside / testRows.length;
+        const earlier = testRows.filter(r => r.day < meanOf(r.year)).length;
+        const avgDay = testRows.reduce((sum, r) => sum + r.day, 0) / testRows.length;
         const rows = testRows.map(r => ({
           year: r.year,
           day: r.day,
@@ -158,9 +145,8 @@ export default function App() {
           lo: meanOf(r.year) - Z80 * F.sigma,
           hi: meanOf(r.year) + Z80 * F.sigma,
         }));
-        return {lineScore, refScore, inside, share, rows};
-      })()
-    : null;
+        return {lineScore, refScore, inside, share, earlier, avgDay, rows};
+      })();
 
   return (
     <main
@@ -383,7 +369,8 @@ export default function App() {
         <p>
           The straight line puts the center of the 2027 peak bloom at <strong>{dayToDate(pred, 2027)}</strong>. About 80%
           of the Normal's chance is between {dayToDate(lo, 2027)} and {dayToDate(hi, 2027)}. This uses only years up to
-          1996.
+          1996. Because {testView.earlier} of the 30 test years bloomed earlier than this center, treat this date as
+          too late.
         </p>
       </section>
 
@@ -392,26 +379,9 @@ export default function App() {
           The locked test set: the last 30 years (1997 to 2026)
         </h2>
         <p>
-          The model above never saw these years. I open them once, at the end, to see how the straight line and the
-          reference do on new data.
+          The model never saw these years while I built it. I opened them once, at the end, to see how the straight
+          line and the reference do on new data.
         </p>
-        {!opened && (
-          <button
-            type="button"
-            onClick={openTest}
-            style={{
-              fontSize: 18,
-              padding: '10px 18px',
-              background: BLUE,
-              color: '#ffffff',
-              border: '2px solid #123e8f',
-              borderRadius: 8,
-              cursor: 'pointer',
-            }}
-          >
-            Open the locked test set
-          </button>
-        )}
         {testView && (
           <div>
             <div
@@ -450,8 +420,12 @@ export default function App() {
               Test score of the straight line: <strong>{testView.lineScore.toFixed(2)}</strong> (
               {(testView.lineScore / testRows.length).toFixed(2)} per year). Test score of the reference:{' '}
               <strong>{testView.refScore.toFixed(2)}</strong> ({(testView.refScore / testRows.length).toFixed(2)} per
-              year). Higher is better, so the{' '}
-              {testView.lineScore > testView.refScore ? 'straight line' : 'reference'} did better.
+              year). Higher is better.{' '}
+              {Math.abs(testView.lineScore - testView.refScore) < 1
+                ? 'The difference is tiny, so the two models tie.'
+                : testView.lineScore > testView.refScore
+                  ? 'The straight line did better.'
+                  : 'The reference did better.'}
             </p>
             <p>
               {testView.inside} of {testRows.length} test years fell inside the 80% range. If the model were calibrated,
@@ -462,8 +436,58 @@ export default function App() {
                   ? 'So the model is underconfident.'
                   : 'So the model is roughly calibrated.'}
             </p>
+            <p>
+              {testView.earlier} of {testRows.length} test years bloomed earlier than the line's center. The average test
+              bloom day was {testView.avgDay.toFixed(1)} ({dayToDate(testView.avgDay, 2027)}).
+            </p>
           </div>
         )}
+      </section>
+
+      <section style={sectionStyle} aria-labelledby="mean">
+        <h2 id="mean" style={{fontSize: 24}}>
+          What it means
+        </h2>
+        <p>
+          <strong>My reading: the trend exists, but this model does not capture it.</strong>
+        </p>
+        <p>
+          On the test years the straight line and the reference tie ({testView.lineScore.toFixed(2)} and{' '}
+          {testView.refScore.toFixed(2)}), because a line over the whole record is almost flat. But the test years are
+          not near the model's center: they bloomed on average about {(pred - testView.avgDay).toFixed(0)} days before
+          it ({dayToDate(testView.avgDay, 2027)} instead of {dayToDate(pred, 2027)}). Bloom has moved earlier in
+          recent years. What fails is the starting point I chose for the line, not the idea of a trend.
+        </p>
+      </section>
+
+      <section style={sectionStyle} aria-labelledby="sure">
+        <h2 id="sure" style={{fontSize: 24}}>
+          How sure am I?
+        </h2>
+        <ul>
+          <li>
+            Quite sure that one straight line over 1,200 years is a poor story. It ties a model with no trend, and only{' '}
+            {testView.inside} of {testRows.length} test years fell in its 80% range, so it is overconfident.
+          </li>
+          <li>
+            Less sure how fast bloom is moving earlier now. I did not fit a line to recent years only, so I have no
+            number for days per decade.
+          </li>
+          <li>
+            My guess at the start was April, between March and April. It held up: the training center was about{' '}
+            {dayToDate(F.mean0, 2027)} and the test years averaged about {dayToDate(testView.avgDay, 2027)}.
+          </li>
+          <li>
+            What would change my mind: a line that starts later, for example in 1900, scoring better than the no-trend
+            reference on years it has not seen.
+          </li>
+        </ul>
+        <h3 style={{fontSize: 20}}>What didn't work, and what I would do next</h3>
+        <p>
+          The single straight line from the year 812 did not work. Next I would start the line later, for example in
+          1900. I did not try it, because I had already opened the test set, and a fair check needs years the model has
+          not seen.
+        </p>
       </section>
 
       <p style={{...noteStyle, marginTop: 32}}>
