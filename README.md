@@ -1,56 +1,62 @@
-# Probability for AI final project starter bundle
+# Do Kyoto's cherry trees bloom earlier?
 
-This folder has templates and instructions for your final project. You can use it with any AI tool.
+Final project for **Probability for AI**, a free online course from Stanford.
 
-**Is the final project optional?** Yes, it's optional. Finishing it adds a gold star to your certificate that links to your project, and it can also make up one missed section.
+![Do Kyoto's cherries bloom earlier? A chart of 1,200 years of bloom dates, with the last 30 years in pink](thumbnail.png)
 
-## What you submit
+Kyoto's cherry trees have had their peak-bloom day written down for more than 1,200 years. This project asks: **has peak bloom moved earlier, and by how many days per decade?** It answers with a small probability model, a locked test set, and an interactive website built with React.
 
-1. A thumbnail. This is one 16:9 picture of at least 640 × 360 pixels, like
-   the ones on YouTube, and every project needs one. Start from
-   `thumbnail/thumbnail-template.png`, or the `.svg` beside it.
-2. A 60-second video about your project. Plan it with
-   `video/VIDEO-SCRIPT.md`. If you're under 18, don't make a video.
-3. A PDF writeup of at most two pages, or a website. Start the writeup from
-   `writeup/WRITEUP-TEMPLATE.md`, and build a website in the `app/` folder.
+## What I found
 
-Read `AI-POLICY.md` before you start.
+- **Model:** each year's bloom day is a Normal (bell curve) whose center moves in a straight line with the year, `a + b × (year − 1900)`, with spread `σ`. The reference model is the same story with no trend (`b = 0`).
+- **Training (812 to 1996, 808 years):** one straight line over the whole record comes out almost flat (`b ≈ −0.001` days per decade). Its score ties the no-trend reference (−1144.53 for both).
+- **Locked test set (the last 30 years, 1997 to 2026), opened once:** the two models tie again (−56.89 and −57.00). Only 9 of 30 years fell inside the model's 80% range (about 24 expected), so the model is **overconfident**. All 30 years bloomed earlier than the line's center, on average about April 4 instead of April 15.
+- **Reading:** the trend exists, but this model does not capture it. The record is flat for centuries and drops only recently, so the starting year chosen for the line is what fails. I did not try a line that starts later (for example in 1900), because I had already opened the test set.
+- **My guess before looking:** April, between March and April. It held up.
 
-## If you build with a coding agent
+![Training years: blue dots for each year and a flat straight line](docs/preview-training.png)
 
-Coding agents (Claude Code, Codex, Antigravity, OpenCode, Qwen Code, Cursor
-or Copilot) read `AGENTS.md` (or `CLAUDE.md`, `GEMINI.md` or `QWEN.md`, which
-point to it) on their own. It tells your agent the rules your website must
-follow and how to work with you. Open this folder in your tool and say what
-you want to build.
+![Test years: blue dots fall below the model's predicted center and 80% range](docs/preview-test.png)
 
-## If you build in a chat app
+## Data
 
-Chat apps, such as Gemini with Canvas, ChatGPT, Claude, DeepSeek or Kimi,
-don't read files from this folder. Paste the box in `PROMPT.md` into your
-first message instead.
+Day of the year with peak cherry tree blossom in Kyoto, Japan, from 812 to 2026, from [Our World in Data](https://ourworldindata.org/grapher/date-of-the-peak-cherry-tree-blossom-in-kyoto), based on records collected by Yasuyuki Aono and colleagues (Osaka Prefecture University). License: CC BY. Years with no record were left out. See `SOURCES.md`.
 
-## Check your website
+- `app/kyoto_train.json`: the 808 training years (before 1997).
+- `app/kyoto_test.json`: the locked test set (1997 to 2026).
 
-Your website must pass the course's checks before it can be published (see
-`AGENTS.md`, "Rules the website must follow").
+## Run it
 
-- If you have Node.js, run `node tools/check.mjs` in this folder. It lists
-  anything to fix, by file and line. To preview the site, run `npm install`
-  once, then `npm run dev`.
-- If you don't have Node.js, upload your `app/` folder in the website part of
-  the submit form. The form checks the rules and shows your site running.
+You need Node.js.
+
+```bash
+npm install
+npm run dev
+```
+
+Open the link it prints. To check the website against the course rules:
+
+```bash
+node tools/check.mjs
+```
 
 ## What's in here
 
 | Path | What it is |
 | --- | --- |
-| `app/` | Your website. `App.tsx` is a small example to replace. |
-| `AGENTS.md` | Instructions for your AI agent. |
-| `PROMPT.md` | The same rules, to paste into a chat app. |
-| `AI-POLICY.md` | The AI policy for your project. |
-| `AI-NOTES.md` | A running list of what your AI did and what you did. |
-| `SOURCES.md` | Where every dataset came from, and its license. |
-| `tools/check.mjs` | Checks your website against the rules. |
-| `writeup/`, `thumbnail/`, `video/` | Templates for the other things you submit. |
-| `package.json`, `index.html`, `dev/`, `vite.config.js` | For the local preview only. |
+| `app/App.tsx` | The website: charts, model, scores, test results and conclusions. |
+| `app/kyoto_train.json`, `app/kyoto_test.json` | The data, split before looking closely. |
+| `thumbnail.png` | The project thumbnail. |
+| `docs/` | Screenshots for this README. |
+| `video/MY-VIDEO-SCRIPT.md` | Script for the 60-second video. |
+| `SOURCES.md` | Where the data came from and its license. |
+| `AI-NOTES.md` | What the AI did, and what I did or decided. |
+| `AGENTS.md`, `tools/`, `dev/`, `vite.config.js`, `index.html` | From the course's starter bundle: rules for AI agents, the website checker and the local preview. |
+
+## How I used AI
+
+I used Claude (Anthropic) as a coding and writing assistant. I chose the question, my guess, the model, the test set, the line's starting year and how to read the results. Claude prepared the data, wrote the website code, drew the thumbnail and drafted the texts. The full list is in `AI-NOTES.md`.
+
+## Limits and next step
+
+One straight line from the year 812 is a poor description of this record. The next step would be to start the line later, for example in 1900, and compare it with the no-trend model on years it has not seen.
