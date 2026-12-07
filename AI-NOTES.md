@@ -23,3 +23,4 @@
 - I (the student) chose a website instead of a PDF writeup.
 - The AI wrote the "What it means" and "How sure am I?" sections of the page from my choice, and computed the descriptive numbers in them (all 30 test years bloomed earlier than the line's center; the average test bloom day was about April 4).
 - The AI changed the page to show the test results without a button, because the test set was already opened.
+- The AI drew the thumbnail (thumbnail/thumbnail.svg and .png) from my data, and wrote a first version of my video script. I will change the words so they sound like me.
